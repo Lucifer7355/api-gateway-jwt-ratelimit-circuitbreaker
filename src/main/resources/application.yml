@@ -1,0 +1,90 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+gateway:
+  jwt:
+    secret: "change-me-to-a-very-long-secret-key-at-least-256-bits-for-hs256!!"
+    issuer: api-gateway
+    access-token-ttl-seconds: 3600
+  rate-limit:
+    strategy: TOKEN_BUCKET
+    default-capacity: 20
+    default-refill-tokens: 20
+    default-refill-period-seconds: 60
+    use-redis: false
+  circuit-breaker:
+    failure-threshold: 5
+    success-threshold: 2
+    open-state-timeout-ms: 10000
+    sliding-window-size: 20
+  proxy:
+    connect-timeout-ms: 2000
+    read-timeout-ms: 5000
+  routes:
+    - id: orders
+      path-prefix: /api/orders
+      upstream: /upstream/orders
+      strip-prefix: true
+      auth-required: true
+      required-roles: [USER, ADMIN]
+      rate-limit-capacity: 30
+      rate-limit-refill-tokens: 30
+      rate-limit-refill-period-seconds: 60
+    - id: payments
+      path-prefix: /api/payments
+      upstream: /upstream/payments
+      strip-prefix: true
+      auth-required: true
+      required-roles: [USER, ADMIN]
+      rate-limit-capacity: 15
+      rate-limit-refill-tokens: 15
+      rate-limit-refill-period-seconds: 60
+    - id: catalog
+      path-prefix: /api/catalog
+      upstream: /upstream/catalog
+      strip-prefix: true
+      auth-required: false
+      required-roles: []
+      rate-limit-capacity: 50
+      rate-limit-refill-tokens: 50
+      rate-limit-refill-period-seconds: 60
+    - id: flaky
+      path-prefix: /api/flaky
+      upstream: /upstream/flaky
+      strip-prefix: true
+      auth-required: true
+      required-roles: [ADMIN]
+      rate-limit-capacity: 100
+      rate-limit-refill-tokens: 100
+      rate-limit-refill-period-seconds: 60
+
+logging:
+  level:
+    com.apigateway: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} [corr=%X{correlationId}] - %msg%n"

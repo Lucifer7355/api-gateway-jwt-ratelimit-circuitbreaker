@@ -1,0 +1,51 @@
+gateway:
+  rate-limit:
+    use-redis: false
+  circuit-breaker:
+    failure-threshold: 3
+    success-threshold: 1
+    open-state-timeout-ms: 2000
+    sliding-window-size: 10
+  routes:
+    - id: orders
+      path-prefix: /api/orders
+      upstream: /upstream/orders
+      strip-prefix: true
+      auth-required: true
+      required-roles: [USER, ADMIN]
+      rate-limit-capacity: 100
+      rate-limit-refill-tokens: 100
+      rate-limit-refill-period-seconds: 60
+    - id: payments
+      path-prefix: /api/payments
+      upstream: /upstream/payments
+      strip-prefix: true
+      auth-required: true
+      required-roles: [USER, ADMIN]
+      rate-limit-capacity: 3
+      rate-limit-refill-tokens: 3
+      rate-limit-refill-period-seconds: 60
+    - id: catalog
+      path-prefix: /api/catalog
+      upstream: /upstream/catalog
+      strip-prefix: true
+      auth-required: false
+      required-roles: []
+      rate-limit-capacity: 100
+      rate-limit-refill-tokens: 100
+      rate-limit-refill-period-seconds: 60
+    - id: flaky
+      path-prefix: /api/flaky
+      upstream: /upstream/flaky
+      strip-prefix: true
+      auth-required: true
+      required-roles: [ADMIN]
+      rate-limit-capacity: 100
+      rate-limit-refill-tokens: 100
+      rate-limit-refill-period-seconds: 60
+
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
